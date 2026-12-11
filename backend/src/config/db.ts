@@ -11,12 +11,17 @@ export async function connectDatabase(): Promise<void> {
   }
   mongoose.set('strictQuery', true);
   if (!connectionPromise) {
-    connectionPromise = mongoose.connect(env.mongodbUri, {
-      autoIndex: env.nodeEnv !== 'production',
-      serverSelectionTimeoutMS: 5000,
-      socketTimeoutMS: 10000,
-      maxPoolSize: 10,
-    });
+    connectionPromise = mongoose
+      .connect(env.mongodbUri, {
+        autoIndex: env.nodeEnv !== 'production',
+        serverSelectionTimeoutMS: 15000,
+        socketTimeoutMS: 20000,
+        maxPoolSize: 10,
+      })
+      .catch((err) => {
+        connectionPromise = null;
+        throw err;
+      });
   }
   await connectionPromise;
   await ensureSeeded();

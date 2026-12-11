@@ -5,7 +5,6 @@ import { env } from './config/env';
 import { initSocketServer } from './sockets/socket';
 
 async function bootstrap() {
-  await connectDatabase();
   const app = createApp();
   const server = http.createServer(app);
   initSocketServer(server);
@@ -13,6 +12,13 @@ async function bootstrap() {
   server.listen(env.port, () => {
     console.log(`[Skenetic CallFlow] API listening on port ${env.port} (${env.nodeEnv})`);
   });
+
+  // Connect to MongoDB without crashing the HTTP server if Atlas is slow or needs retry
+  connectDatabase()
+    .then(() => console.log('[DB] Connected and seeded successfully'))
+    .catch((err) => {
+      console.error('[DB] Initial MongoDB connection failed (will retry on requests):', err.message);
+    });
 }
 
 bootstrap().catch((err) => {
