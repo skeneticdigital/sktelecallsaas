@@ -13,6 +13,9 @@ export async function connectDatabase(): Promise<void> {
   if (!connectionPromise) {
     connectionPromise = mongoose.connect(env.mongodbUri, {
       autoIndex: env.nodeEnv !== 'production',
+      serverSelectionTimeoutMS: 5000,
+      socketTimeoutMS: 10000,
+      maxPoolSize: 10,
     });
   }
   await connectionPromise;

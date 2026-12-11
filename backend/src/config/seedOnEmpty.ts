@@ -65,7 +65,7 @@ export async function ensureSeeded(): Promise<void> {
       plans.push(doc);
     }
 
-    const superPassword = await bcrypt.hash('SuperAdmin@123', 12);
+    const superPassword = await bcrypt.hash('SuperAdmin@123', 10);
     await User.findOneAndUpdate(
       { email: 'superadmin@skeneticdigital.com' },
       {
@@ -113,7 +113,7 @@ export async function ensureSeeded(): Promise<void> {
     company.subscriptionId = sub._id;
     await company.save();
 
-    const defaultPass = await bcrypt.hash('Password@123', 12);
+    const defaultPass = await bcrypt.hash('Password@123', 10);
     const adminUser = await User.findOneAndUpdate(
       { email: 'admin@skeneticdigital.com' },
       {

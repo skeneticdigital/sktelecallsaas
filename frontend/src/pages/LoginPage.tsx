@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PhoneCall, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, PhoneCall, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 export const LoginPage: React.FC = () => {
@@ -9,6 +9,7 @@ export const LoginPage: React.FC = () => {
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,9 +29,17 @@ export const LoginPage: React.FC = () => {
           : await registerCompany({ companyName, adminName, email, phone, password, industry });
       navigate(user.role === 'super_admin' ? '/super-admin' : '/dashboard');
     } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { message?: string } } })?.response?.data?.message ||
-        'Authentication failed. Please check your credentials.';
+      const e = err as { code?: string; response?: { status?: number; data?: { message?: string } } };
+      let msg = e?.response?.data?.message;
+      if (!msg) {
+        if (e?.code === 'ECONNABORTED') {
+          msg = 'Server took too long to respond. Please check backend & MongoDB Atlas connection.';
+        } else if (!e?.response) {
+          msg = 'Cannot connect to backend API. Check VITE_API_URL in Vercel frontend settings.';
+        } else {
+          msg = `Login failed (HTTP ${e.response.status}). Please check your credentials.`;
+        }
+      }
       setError(msg);
     } finally {
       setLoading(false);
@@ -147,15 +156,25 @@ export const LoginPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-navy-700 mb-1">Password</label>
-              <input
-                type="password"
-                className="input-field"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  className="input-field pr-10"
+                  required
+                  minLength={6}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  className="absolute inset-y-0 right-0 px-3 flex items-center text-slate-400 hover:text-navy-700"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
 
             <button type="submit" disabled={loading} className="btn-primary w-full py-2.5">
