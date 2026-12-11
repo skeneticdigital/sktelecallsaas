@@ -6,6 +6,7 @@ import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
+import { connectDatabase } from './config/db';
 import { errorHandler, sanitizeMiddleware } from './middleware/errorHandler';
 import authRoutes from './routes/auth.routes';
 import leadsRoutes from './routes/leads.routes';
@@ -61,13 +62,38 @@ export function createApp() {
   });
   app.use('/api', apiLimiter);
 
-  app.get('/api/health', (_req, res) => {
+  app.get('/api/health', async (_req, res) => {
+    let dbStatus = 'connected';
+    let dbError: string | undefined;
+    try {
+      await connectDatabase();
+    } catch (err) {
+      dbStatus = 'error';
+      dbError = err instanceof Error ? err.message : 'Unknown DB error';
+    }
     res.json({
       success: true,
       service: 'Skenetic CallFlow API',
       status: 'healthy',
+      db: dbStatus,
+      ...(dbError ? { dbError } : {}),
       timestamp: new Date().toISOString(),
     });
+  });
+
+  // Ensure MongoDB is connected for all API routes (Vercel serverless safe)
+  app.use('/api', async (_req, res, next) => {
+    try {
+      await connectDatabase();
+      next();
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Database connection failed';
+      res.status(503).json({
+        success: false,
+        code: 'DB_CONNECTION_ERROR',
+        message: `Database connection failed: ${msg}`,
+      });
+    }
   });
 
   app.use('/api/auth', authRoutes);
