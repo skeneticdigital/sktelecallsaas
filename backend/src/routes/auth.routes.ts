@@ -39,7 +39,8 @@ const loginSchema = z.object({
 router.post('/login', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const { email, password } = loginSchema.parse(req.body);
-    const user = await User.findOne({ email: email.toLowerCase(), isDeleted: false }).select(
+    const normalizedEmail = email.trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail, isDeleted: false }).select(
       '+passwordHash +refreshTokens'
     );
     if (!user || !user.isActive) {

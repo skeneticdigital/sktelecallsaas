@@ -101,7 +101,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form onSubmit={handleSubmit} autoComplete="off" className="space-y-4">
             {mode === 'register' && (
               <>
                 <div>
@@ -152,11 +152,13 @@ export const LoginPage: React.FC = () => {
               <label className="block text-xs font-semibold text-navy-700 mb-1">Work Email</label>
               <input
                 type="email"
+                name="callflow_work_email"
+                autoComplete="off"
                 className="input-field"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@company.com"
+                placeholder="Enter your work email"
               />
             </div>
 
@@ -165,12 +167,14 @@ export const LoginPage: React.FC = () => {
               <div className="relative">
                 <input
                   type={showPassword ? 'text' : 'password'}
+                  name="callflow_work_password"
+                  autoComplete="new-password"
                   className="input-field pr-10"
                   required
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Enter your password"
                 />
                 <button
                   type="button"

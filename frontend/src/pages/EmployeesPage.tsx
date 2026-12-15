@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, UserCheck, UserX } from 'lucide-react';
+import { Pencil, Plus, Trash2, UserCheck, UserX } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -34,6 +34,14 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
   const [employees, setEmployees] = useState<EmployeeRow[]>([]);
   const [perf, setPerf] = useState<PerfRow[]>([]);
   const [showAdd, setShowAdd] = useState(false);
+  const [editing, setEditing] = useState<EmployeeRow | null>(null);
+  const [editForm, setEditForm] = useState({
+    name: '',
+    phone: '',
+    role: 'telecaller',
+    department: 'Telecalling',
+    newPassword: '',
+  });
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -71,6 +79,47 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
     }
   };
 
+  const openEdit = (emp: EmployeeRow) => {
+    setError('');
+    setEditing(emp);
+    setEditForm({
+      name: emp.name,
+      phone: emp.phone || '',
+      role: emp.role,
+      department: emp.department || 'Telecalling',
+      newPassword: '',
+    });
+  };
+
+  const handleEditSave = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editing) return;
+    setError('');
+    try {
+      await api.put(`/employees/${editing.id}`, {
+        name: editForm.name,
+        phone: editForm.phone,
+        role: editForm.role,
+        department: editForm.department,
+        ...(editForm.newPassword.trim().length >= 8 ? { newPassword: editForm.newPassword.trim() } : {}),
+      });
+      setEditing(null);
+      loadData();
+    } catch (err: unknown) {
+      setError((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to update employee');
+    }
+  };
+
+  const handleDelete = async (emp: EmployeeRow) => {
+    if (!window.confirm(`Delete employee "${emp.name}" (${emp.email})?`)) return;
+    try {
+      await api.delete(`/employees/${emp.id}`);
+      loadData();
+    } catch (err: unknown) {
+      alert((err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Failed to delete employee');
+    }
+  };
+
   const toggleActive = async (emp: EmployeeRow) => {
     await api.put(`/employees/${emp.id}`, { isActive: !emp.isActive });
     loadData();
@@ -83,7 +132,7 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
           <h1 className="text-2xl font-bold text-navy-900">
             {tab === 'performance' ? 'Employee Performance' : 'Employee Management'}
           </h1>
-          <p className="text-sm text-slate-500">Manage telecallers, managers, roles, and track calling metrics.</p>
+          <p className="text-sm text-slate-500">Manage telecallers, admins, roles, and track calling metrics.</p>
         </div>
         <div className="flex gap-2">
           <button onClick={() => setTab('list')} className={tab === 'list' ? 'btn-primary' : 'btn-secondary'}>
@@ -111,7 +160,7 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
                   <th className="px-4 py-3">Email</th>
                   <th className="px-4 py-3">Role</th>
                   <th className="px-4 py-3">Status</th>
-                  {user?.role === 'company_admin' && <th className="px-4 py-3 text-right">Action</th>}
+                  {user?.role === 'company_admin' && <th className="px-4 py-3 text-right">Actions</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -128,9 +177,23 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
                     </td>
                     {user?.role === 'company_admin' && (
                       <td className="px-4 py-3 text-right">
-                        <button onClick={() => toggleActive(e)} className="btn-secondary py-1 px-2.5 text-xs">
-                          {e.isActive ? <><UserX className="h-3.5 w-3.5" /> Deactivate</> : <><UserCheck className="h-3.5 w-3.5" /> Activate</>}
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <button onClick={() => openEdit(e)} className="btn-secondary py-1 px-2.5 text-xs" title="Edit Employee">
+                            <Pencil className="h-3.5 w-3.5" /> Edit
+                          </button>
+                          <button onClick={() => toggleActive(e)} className="btn-secondary py-1 px-2.5 text-xs">
+                            {e.isActive ? <><UserX className="h-3.5 w-3.5" /> Deactivate</> : <><UserCheck className="h-3.5 w-3.5" /> Activate</>}
+                          </button>
+                          {e.id !== user.id && (
+                            <button
+                              onClick={() => handleDelete(e)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                              title="Delete Employee"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" /> Delete
+                            </button>
+                          )}
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -174,6 +237,7 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
         </div>
       )}
 
+      {/* Add Employee Modal */}
       {showAdd && (
         <div className="fixed inset-0 z-50 bg-navy-950/50 flex items-center justify-center p-4">
           <form onSubmit={handleAdd} className="bg-white rounded-xl max-w-md w-full p-6 space-y-4">
@@ -191,6 +255,47 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setShowAdd(false)} className="btn-secondary">Cancel</button>
               <button type="submit" className="btn-primary">Create Employee</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Edit Employee Modal */}
+      {editing && (
+        <div className="fixed inset-0 z-50 bg-navy-950/50 flex items-center justify-center p-4">
+          <form onSubmit={handleEditSave} className="bg-white rounded-xl max-w-md w-full p-6 space-y-4">
+            <h2 className="text-lg font-bold text-navy-900">Edit Employee</h2>
+            <p className="text-xs text-slate-500">{editing.email}</p>
+            {error && <p className="text-sm text-red-600">{error}</p>}
+            <div>
+              <label className="block text-xs font-semibold text-navy-700 mb-1">Full Name</label>
+              <input className="input-field" required value={editForm.name} onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-700 mb-1">Phone</label>
+              <input className="input-field" value={editForm.phone} onChange={(e) => setEditForm({ ...editForm, phone: e.target.value })} />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-700 mb-1">Role</label>
+              <select className="input-field" value={editForm.role} onChange={(e) => setEditForm({ ...editForm, role: e.target.value })}>
+                <option value="telecaller">Telecaller</option>
+                <option value="company_admin">Admin</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-navy-700 mb-1">Reset Password (Optional, min 8 chars)</label>
+              <input
+                className="input-field"
+                type="password"
+                minLength={8}
+                placeholder="Leave blank to keep current password"
+                value={editForm.newPassword}
+                onChange={(e) => setEditForm({ ...editForm, newPassword: e.target.value })}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setEditing(null)} className="btn-secondary">Cancel</button>
+              <button type="submit" className="btn-primary">Save Changes</button>
             </div>
           </form>
         </div>

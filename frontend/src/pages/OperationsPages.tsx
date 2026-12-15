@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, CheckCircle2, Clock, Copy, FileText, Plus, Save, Trash2 } from 'lucide-react';
+import { Bell, CheckCircle2, ChevronDown, ChevronUp, Clock, Copy, FileText, Plus, Save, Trash2 } from 'lucide-react';
 import { api } from '../services/api';
 import { useAuth } from '../contexts/AuthContext';
 
@@ -264,6 +264,139 @@ export const NotificationsPage: React.FC = () => {
   );
 };
 
+function format12Hour(hhmm: string): string {
+  const [hStr, mStr] = (hhmm || '09:30').split(':');
+  let h = parseInt(hStr || '9', 10);
+  const m = (mStr || '00').padStart(2, '0');
+  const period = h >= 12 ? 'PM' : 'AM';
+  h = h % 12 || 12;
+  return `${String(h).padStart(2, '0')}:${m} ${period}`;
+}
+
+const TimeClockModal: React.FC<{
+  title: string;
+  value: string;
+  onSave: (val: string) => void;
+  onClose: () => void;
+}> = ({ title, value, onSave, onClose }) => {
+  const [hStr, mStr] = (value || '09:30').split(':');
+  const rawH = parseInt(hStr || '9', 10);
+  const [hour, setHour] = useState<number>(rawH % 12 || 12);
+  const [minute, setMinute] = useState<number>(parseInt(mStr || '0', 10));
+  const [period, setPeriod] = useState<'AM' | 'PM'>(rawH >= 12 ? 'PM' : 'AM');
+
+  const changeHour = (delta: number) => {
+    setHour((h) => {
+      const next = h + delta;
+      if (next > 12) return 1;
+      if (next < 1) return 12;
+      return next;
+    });
+  };
+
+  const changeMinute = (delta: number) => {
+    setMinute((m) => (m + delta + 60) % 60);
+  };
+
+  const handleDone = () => {
+    let h24 = hour % 12;
+    if (period === 'PM') h24 += 12;
+    onSave(`${String(h24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`);
+    onClose();
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4" onClick={onClose}>
+      <div
+        className="w-full max-w-xs rounded-2xl bg-[#0b1222] text-white p-6 shadow-2xl border border-white/10 space-y-5"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="text-center text-xs font-bold tracking-widest uppercase text-orange-400">
+          {title}
+        </div>
+
+        <div className="flex items-center justify-center gap-3">
+          {/* Hour */}
+          <div className="flex flex-col items-center gap-2">
+            <button type="button" onClick={() => changeHour(1)} className="p-1 text-slate-300 hover:text-white">
+              <ChevronUp className="h-5 w-5" />
+            </button>
+            <div className="w-16 h-16 rounded-xl bg-[#182236] border border-white/10 flex items-center justify-center text-3xl font-bold">
+              {String(hour).padStart(2, '0')}
+            </div>
+            <button type="button" onClick={() => changeHour(-1)} className="p-1 text-slate-300 hover:text-white">
+              <ChevronDown className="h-5 w-5" />
+            </button>
+          </div>
+
+          <div className="text-3xl font-bold text-orange-500 pb-1">:</div>
+
+          {/* Minute */}
+          <div className="flex flex-col items-center gap-2">
+            <button type="button" onClick={() => changeMinute(1)} className="p-1 text-slate-300 hover:text-white">
+              <ChevronUp className="h-5 w-5" />
+            </button>
+            <div className="w-16 h-16 rounded-xl bg-[#182236] border border-white/10 flex items-center justify-center text-3xl font-bold">
+              {String(minute).padStart(2, '0')}
+            </div>
+            <button type="button" onClick={() => changeMinute(-1)} className="p-1 text-slate-300 hover:text-white">
+              <ChevronDown className="h-5 w-5" />
+            </button>
+          </div>
+
+          {/* AM / PM */}
+          <div className="flex flex-col gap-2 ml-1">
+            <button
+              type="button"
+              onClick={() => setPeriod('AM')}
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                period === 'AM' ? 'bg-orange-500 text-white' : 'bg-[#182236] text-slate-400 hover:text-white'
+              }`}
+            >
+              AM
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeriod('PM')}
+              className={`px-3.5 py-2.5 rounded-xl text-xs font-bold transition-colors ${
+                period === 'PM' ? 'bg-orange-500 text-white' : 'bg-[#182236] text-slate-400 hover:text-white'
+              }`}
+            >
+              PM
+            </button>
+          </div>
+        </div>
+
+        <hr className="border-white/10" />
+
+        {/* Quick minute presets */}
+        <div className="grid grid-cols-4 gap-2">
+          {[0, 15, 30, 45].map((m) => (
+            <button
+              key={m}
+              type="button"
+              onClick={() => setMinute(m)}
+              className={`py-2 rounded-lg text-xs font-bold transition-colors ${
+                minute === m ? 'bg-indigo-500 text-white' : 'bg-[#182236] text-slate-300 hover:text-white'
+              }`}
+            >
+              :{String(m).padStart(2, '0')}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleDone}
+          className="w-full py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-sm font-bold text-white transition-colors"
+        >
+          Done
+        </button>
+      </div>
+    </div>
+  );
+};
+
 export const SettingsPage: React.FC = () => {
   const [settings, setSettings] = useState({
     workStartTime: '09:30',
@@ -274,6 +407,7 @@ export const SettingsPage: React.FC = () => {
     timezone: 'Asia/Kolkata',
   });
   const [saved, setSaved] = useState(false);
+  const [clockField, setClockField] = useState<'workStartTime' | 'workEndTime' | null>(null);
 
   useEffect(() => {
     api.get('/operations/settings').then((r) => {
@@ -298,11 +432,25 @@ export const SettingsPage: React.FC = () => {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="block text-xs font-semibold text-navy-700 mb-1">Work Start Time</label>
-            <input className="input-field" value={settings.workStartTime} onChange={(e) => setSettings({ ...settings, workStartTime: e.target.value })} />
+            <button
+              type="button"
+              onClick={() => setClockField('workStartTime')}
+              className="input-field flex items-center justify-between text-left hover:border-brand-600"
+            >
+              <span className="font-semibold text-navy-900">{format12Hour(settings.workStartTime)}</span>
+              <Clock className="h-4 w-4 text-orange-500" />
+            </button>
           </div>
           <div>
             <label className="block text-xs font-semibold text-navy-700 mb-1">Work End Time</label>
-            <input className="input-field" value={settings.workEndTime} onChange={(e) => setSettings({ ...settings, workEndTime: e.target.value })} />
+            <button
+              type="button"
+              onClick={() => setClockField('workEndTime')}
+              className="input-field flex items-center justify-between text-left hover:border-brand-600"
+            >
+              <span className="font-semibold text-navy-900">{format12Hour(settings.workEndTime)}</span>
+              <Clock className="h-4 w-4 text-orange-500" />
+            </button>
           </div>
         </div>
         <div>
@@ -322,6 +470,15 @@ export const SettingsPage: React.FC = () => {
           <button type="submit" className="btn-primary"><Save className="h-4 w-4" /> Save Settings</button>
         </div>
       </form>
+
+      {clockField && (
+        <TimeClockModal
+          title={clockField === 'workStartTime' ? 'SET WORK START TIME' : 'SET WORK END TIME'}
+          value={settings[clockField]}
+          onSave={(val) => setSettings((s) => ({ ...s, [clockField]: val }))}
+          onClose={() => setClockField(null)}
+        />
+      )}
     </div>
   );
 };
