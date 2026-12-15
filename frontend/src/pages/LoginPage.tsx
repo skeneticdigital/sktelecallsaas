@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, PhoneCall, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { api } from '../services/api';
 
 export const LoginPage: React.FC = () => {
   const { login, registerCompany } = useAuth();
@@ -10,6 +11,11 @@ export const LoginPage: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+
+  // Wake up Render free-tier backend in the background as soon as the login page opens
+  useEffect(() => {
+    api.get('/health').catch(() => {});
+  }, []);
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

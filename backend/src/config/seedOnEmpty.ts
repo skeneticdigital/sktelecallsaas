@@ -65,19 +65,6 @@ export async function ensureSeeded(): Promise<void> {
       plans.push(doc);
     }
 
-    const superPassword = await bcrypt.hash('SuperAdmin@123', 10);
-    await User.findOneAndUpdate(
-      { email: 'superadmin@skeneticdigital.com' },
-      {
-        name: 'Skenetic Super Admin',
-        email: 'superadmin@skeneticdigital.com',
-        passwordHash: superPassword,
-        role: 'super_admin',
-        isActive: true,
-      },
-      { upsert: true }
-    );
-
     const businessPlan = plans[2];
     const company = await Company.findOneAndUpdate(
       { slug: 'skenetic-digital' },
@@ -128,20 +115,6 @@ export async function ensureSeeded(): Promise<void> {
       { upsert: true, new: true }
     );
 
-    const managerUser = await User.findOneAndUpdate(
-      { email: 'manager@skeneticdigital.com' },
-      {
-        companyId: company._id,
-        name: 'Priya Sharma',
-        email: 'manager@skeneticdigital.com',
-        phone: '+919876543211',
-        passwordHash: defaultPass,
-        role: 'manager',
-        isActive: true,
-      },
-      { upsert: true, new: true }
-    );
-
     const telecallerUser = await User.findOneAndUpdate(
       { email: 'telecaller@skeneticdigital.com' },
       {
@@ -156,7 +129,7 @@ export async function ensureSeeded(): Promise<void> {
       { upsert: true, new: true }
     );
 
-    for (const [idx, u] of [adminUser, managerUser, telecallerUser].entries()) {
+    for (const [idx, u] of [adminUser, telecallerUser].entries()) {
       await Employee.findOneAndUpdate(
         { userId: u._id },
         {
@@ -164,7 +137,6 @@ export async function ensureSeeded(): Promise<void> {
           userId: u._id,
           employeeCode: `SK-00${idx + 1}`,
           department: 'Telecalling',
-          managerId: u.role === 'telecaller' ? managerUser._id : undefined,
           status: 'active',
         },
         { upsert: true }
@@ -217,7 +189,6 @@ export async function ensureSeeded(): Promise<void> {
         priority: 'High',
         status: 'Not Called',
         assignedTelecallerId: telecallerUser._id,
-        assignedManagerId: managerUser._id,
         assignedAt: new Date(),
         createdBy: adminUser._id,
       },
@@ -232,7 +203,6 @@ export async function ensureSeeded(): Promise<void> {
         priority: 'High',
         status: 'Interested',
         assignedTelecallerId: telecallerUser._id,
-        assignedManagerId: managerUser._id,
         assignedAt: new Date(),
         createdBy: adminUser._id,
       },
@@ -247,7 +217,6 @@ export async function ensureSeeded(): Promise<void> {
         priority: 'Medium',
         status: 'Not Called',
         assignedTelecallerId: telecallerUser._id,
-        assignedManagerId: managerUser._id,
         assignedAt: new Date(),
         createdBy: adminUser._id,
       },

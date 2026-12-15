@@ -185,8 +185,7 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
             <input className="input-field" type="password" required minLength={8} placeholder="Initial Password (min 8 chars)" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} />
             <select className="input-field" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
               <option value="telecaller">Telecaller</option>
-              <option value="manager">Manager</option>
-              <option value="company_admin">Company Admin</option>
+              <option value="company_admin">Admin</option>
             </select>
             <input className="input-field" type="number" placeholder="Daily Call Target" value={form.dailyCallTarget} onChange={(e) => setForm({ ...form, dailyCallTarget: Number(e.target.value) })} />
             <div className="flex justify-end gap-2">
