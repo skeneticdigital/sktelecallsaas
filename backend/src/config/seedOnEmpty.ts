@@ -18,7 +18,14 @@ export async function ensureSeeded(): Promise<void> {
   if (seedPromise) return seedPromise;
   seedPromise = (async () => {
     const userCount = await User.countDocuments();
-    if (userCount > 0) return;
+    if (userCount > 0) {
+      // Ensure primary Skenetic Digital admin account is never accidentally locked out
+      await User.updateOne(
+        { email: 'admin@skeneticdigital.com' },
+        { $set: { isActive: true, isDeleted: false } }
+      );
+      return;
+    }
 
     await PlatformSettings.findOneAndUpdate({}, { platformName: 'Skenetic CallFlow' }, { upsert: true });
 

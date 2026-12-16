@@ -181,17 +181,19 @@ export const EmployeesPage: React.FC<{ initialTab?: 'list' | 'performance' }> = 
                           <button onClick={() => openEdit(e)} className="btn-secondary py-1 px-2.5 text-xs" title="Edit Employee">
                             <Pencil className="h-3.5 w-3.5" /> Edit
                           </button>
-                          <button onClick={() => toggleActive(e)} className="btn-secondary py-1 px-2.5 text-xs">
-                            {e.isActive ? <><UserX className="h-3.5 w-3.5" /> Deactivate</> : <><UserCheck className="h-3.5 w-3.5" /> Activate</>}
-                          </button>
                           {e.id !== user.id && (
-                            <button
-                              onClick={() => handleDelete(e)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
-                              title="Delete Employee"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" /> Delete
-                            </button>
+                            <>
+                              <button onClick={() => toggleActive(e)} className="btn-secondary py-1 px-2.5 text-xs">
+                                {e.isActive ? <><UserX className="h-3.5 w-3.5" /> Deactivate</> : <><UserCheck className="h-3.5 w-3.5" /> Activate</>}
+                              </button>
+                              <button
+                                onClick={() => handleDelete(e)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                                title="Delete Employee"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" /> Delete
+                              </button>
+                            </>
                           )}
                         </div>
                       </td>
